@@ -1,0 +1,26 @@
+# Large data files (too big for GitHub)
+medicaid_texas.duckdb
+medicaid-provider-spending.parquet
+tx_spending_export.csv
+tx_providers_export.csv
+NPPES_Data_Dissemination_February_2026_V2/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Backups
+*.backup.*.ipynb
+
+# Internal planning docs
+PLAN.md
+
+# Claude
+.claude/
