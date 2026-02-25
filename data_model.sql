@@ -249,6 +249,100 @@ COMMENT 'HCPCS Level II procedure code descriptions. 9K codes.';
 
 
 -- =============================================================================
+-- TABLE: texas_city_population
+-- =============================================================================
+-- Source: 2024 population estimates for Texas cities
+-- Grain: One row per city
+-- Count: 249 cities
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS medicaid_tx.texas_city_population (
+    city String,
+    population UInt32
+)
+ENGINE = MergeTree()
+ORDER BY city
+COMMENT 'TX city population estimates (2024). 249 rows.';
+
+
+-- =============================================================================
+-- TABLE: cdt_codes
+-- =============================================================================
+-- Source: ADA Current Dental Terminology (CDT) code descriptions
+--         Manually compiled for codes appearing in TX Medicaid dental claims
+-- Grain: One row per CDT code
+-- Count: ~600 codes
+--
+-- D-codes (D0000-D9999) are ADA-copyrighted CDT codes used for dental
+-- procedures. Unlike HCPCS Level II codes, CMS does not publish these
+-- descriptions freely. This table provides short descriptions for analysis.
+--
+-- Categories: Diagnostic, Preventive, Restorative, Endodontics, Periodontics,
+--             Prosthodontics (Removable/Fixed), Oral Surgery, Orthodontics,
+--             Implant Services, Maxillofacial Prosthetics, Adjunctive General
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS medicaid_tx.cdt_codes (
+    -- CDT code (e.g., 'D7210', 'D5130')
+    code String,
+
+    -- Short description of the procedure
+    short_description Nullable(String),
+
+    -- Category grouping (e.g., 'Oral Surgery', 'Prosthodontics Removable')
+    category Nullable(String)
+)
+ENGINE = MergeTree()
+ORDER BY code
+COMMENT 'ADA CDT dental procedure code descriptions. ~600 codes.';
+
+
+-- =============================================================================
+-- TABLE: dental_taxonomy_codes
+-- =============================================================================
+-- Source: NUCC (National Uniform Claim Committee) taxonomy list
+-- Grain: One row per 1223* taxonomy code (dentistry sub-specialties)
+-- Count: 13 codes
+--
+-- Small static lookup table — no CSV needed, data is INSERTed directly.
+-- Join to texas_providers / all_servicing_providers on taxonomy_code = code.
+--
+-- NOTE: Do NOT use LIKE '1223P%' to identify a single specialty — P-codes
+-- cover four distinct specialties: Oral Pathology, Pediatrics, Periodontics,
+-- and Prosthodontics. Always join to this table for accurate specialty labels.
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS medicaid_tx.dental_taxonomy_codes (
+    -- Full 10-character NUCC taxonomy code (e.g., '1223G0001X')
+    code String,
+
+    -- Human-readable specialty name
+    specialty String,
+
+    -- Brief description of what this specialty does
+    notes Nullable(String)
+)
+ENGINE = MergeTree()
+ORDER BY code
+COMMENT 'NUCC dental taxonomy code descriptions. 13 rows. Populated via INSERT.';
+
+INSERT INTO medicaid_tx.dental_taxonomy_codes (code, specialty, notes) VALUES
+    ('122300000X', 'Dentist (Unspecified)',                    'Generic code — no sub-specialty declared by the provider'),
+    ('1223G0001X', 'General Practice Dentist',                 'Typical family dentist; highest volume in Medicaid'),
+    ('1223D0001X', 'Dental Public Health',                     'Community and population-level dental care'),
+    ('1223D0004X', 'Dental Anesthesiology',                    'Sedation and general anesthesia for dental procedures'),
+    ('1223E0200X', 'Endodontics',                              'Root canals and treatment of dental pulp'),
+    ('1223P0106X', 'Oral & Maxillofacial Pathology',           'Diagnosis of diseases of the oral cavity and jaw'),
+    ('1223P0221X', 'Pediatric Dentistry',                      'Dental care for children; high Medicaid exposure'),
+    ('1223P0300X', 'Periodontics',                             'Gum disease treatment and implant placement'),
+    ('1223P0700X', 'Prosthodontics',                           'Dentures, implants, bridges, and crowns'),
+    ('1223S0112X', 'Oral & Maxillofacial Surgery',             'Tooth extractions, jaw surgery, facial trauma'),
+    ('1223X0008X', 'Orofacial Pain',                           'TMJ disorders and chronic facial pain'),
+    ('1223X0400X', 'Orthodontics & Dentofacial Orthopedics',   'Braces, aligners, bite correction'),
+    ('1223X2210X', 'Oral Medicine',                            'Management of medically complex dental patients');
+
+
+-- =============================================================================
 -- SUPPLEMENTARY: DuckDB DATABASE
 -- =============================================================================
 -- File: medicaid_texas.duckdb (13.7GB)
